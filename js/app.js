@@ -530,7 +530,11 @@ function pubUpdate() {
   const kl = {}; cb.kel.filter(x => x[0] === P.p && (!P.kc || x[1] === P.kc) && (!P.kl || x[2] === P.kl)).forEach(x => kl[x[2]] = (kl[x[2]] || 0) + x[3]);
   $('#pbKl').innerHTML = hBars(topN(kl, 5));
   const mm = {}; pbPeta(kc, kl); pbAiPaint();
-  const ci = idx >= 0 ? idx : W.length - 1, cw = wk(W[ci]), ai = c.cube.weeks.findIndex(w => wk(w) === cw), pw = ai > 0 ? wk(c.cube.weeks[ai - 1]) : 0, pr = {};
+  let ci = idx >= 0 ? idx : W.length - 1;
+  // pakai minggu terakhir yang ada kasusnya: minggu berjalan sering masih kosong
+  if (idx < 0) while (ci > 0 && !cb.ts.some(x => x[1] === wk(W[ci]) && (!P.p || x[0] === P.p))) ci--;
+  const ket = $('#pbTb').closest('.card').querySelector('small'); if (ket) ket.textContent = 'Kasus minggu ke-' + W[ci].minggu + ' dan tren terhadap minggu sebelumnya';
+  const cw = wk(W[ci]), ai = c.cube.weeks.findIndex(w => wk(w) === cw), pw = ai > 0 ? wk(c.cube.weeks[ai - 1]) : 0, pr = {};
   cb.ts.forEach(x => { const o = pr[x[0]] = pr[x[0]] || { c: 0, p: 0 }; if (x[1] === cw) o.c += x[2]; if (x[1] === pw) o.p += x[2]; });
   const rows = (c.penyakit || []).filter(p => (!P.p || p.Kode === P.p) && pr[p.Kode] && pr[p.Kode].c).sort((a, b) => pr[b.Kode].c - pr[a.Kode].c);
   $('#pbTb').innerHTML = rows.length ? rows.map(p => '<tr><td>' + esc(p.Nama) + '</td><td class="tr num">' + nf(pr[p.Kode].c) + '</td><td class="tr">' + trendBadge(pr[p.Kode].c, pr[p.Kode].p) + '</td></tr>').join('') : '<tr><td colspan="3">' + emptyBox('Tidak ada kasus pada filter ini.') + '</td></tr>';
