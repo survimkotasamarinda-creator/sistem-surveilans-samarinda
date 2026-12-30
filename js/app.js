@@ -872,7 +872,7 @@ function llList() {
 }
 function llRender() {
   if (!$('#llBody')) return; const l = llList(), per = 25, pages = Math.max(1, Math.ceil(l.length / per)); S.LL.pg = Math.min(S.LL.pg, pages) || 1;
-  $$('#llHead th').forEach(th => { const on = th.dataset.k === S.LL.sort; th.setAttribute('aria-sort', on ? (S.LL.dir > 0 ? 'ascending' : 'descending') : 'none'); th.querySelector('.ar').textContent = on ? (S.LL.dir > 0 ? '▲' : '▼') : ''; });
+  $$('#llHead th').forEach(th => { const on = th.dataset.k === S.LL.sort; th.setAttribute('aria-sort', on ? (S.LL.dir > 0 ? 'ascending' : 'descending') : 'none'); const ar = th.querySelector('.ar'); if (ar) ar.textContent = on ? (S.LL.dir > 0 ? '▲' : '▼') : ''; }); // kolom Aksi tidak punya penanda urutan
   const rows = l.slice((S.LL.pg - 1) * per, S.LL.pg * per);
   $('#llBody').innerHTML = rows.length ? rows.map(k => '<tr class="clk" data-act="open" data-k="' + esc(k.Kode) + '"><td class="nw fw6">' + esc(k.Kode) + '</td><td>' + esc(pShort(k.Penyakit)) + '</td><td class="w">' + esc(k.Nama) + '</td><td class="nw">' + esc(k.NIK || '-') + '</td><td class="nw">' + k.Umur + ' th / ' + k.JK + '</td><td class="w">' + esc(k.Kelurahan ? k.Kelurahan + ', ' : '') + esc(k.Kecamatan) + (k._out ? ' <span class="bd mu">Luar kota</span>' : '') + '</td><td class="w">' + esc(fName(k.Faskes).replace('Puskesmas ', 'PKM ')) + (k.Faskes !== S.me.faskes && !isDK() && S.me.peran !== 'Lab' ? '<div><span class="bd wn" title="Dilaporkan oleh fasilitas lain di wilayah kerja Anda">Pelapor lain</span></div>' : '') + '</td><td class="nw">' + fD(k._d) + '</td><td class="nw">' + fD(k.Lapor) + '</td><td>' + peBadge(k) + '</td><td>' + labBadge(k) + '</td><td class="nw">' + (k.Kondisi === 'Meninggal' ? '<span class="bd al">Meninggal</span>' : esc(k.Kondisi || '-')) + '</td></tr>').join('') : '<tr><td colspan="12">' + emptyBox(S.kasus.length ? 'Tidak ada kasus yang cocok dengan filter.' : 'Belum ada kasus tercatat.') + '</td></tr>';
   $('#llPager').innerHTML = pagerHtml(l.length, S.LL.pg, per, 'llPg');
@@ -957,6 +957,7 @@ ACT.lkSave = () => {
 ACT.dEdit = () => {
   const k = S.kasus.find(x => x.Kode === S.cur);
   modal({ title: 'Edit Data Kasus', body: '<div class="frow c2"><div class="fld"><label for="edNik">NIK *</label><input class="inp" id="edNik" inputmode="numeric" maxlength="16" value="' + esc(k.NIK || '') + '"></div><div class="fld"><label for="edN">Nama</label><input class="inp" id="edN" value="' + esc(k.Nama) + '"></div><div class="fld"><label for="edU">Umur</label><input class="inp" id="edU" type="number" min="0" max="120" value="' + k.Umur + '"></div><div class="fld"><label for="edJ">Jenis kelamin</label><select class="sel" id="edJ">' + opts([['L', 'Laki-laki'], ['P', 'Perempuan']], k.JK) + '</select></div><div class="fld"><label for="edO">Tanggal onset</label><input class="inp" type="date" id="edO" max="' + todayS() + '" value="' + k.Onset + '"></div><div class="fld"><label for="edP">Penyakit</label><select class="sel" id="edP">' + pOpts(k.Penyakit) + '</select></div><div class="fld"><label for="edS">Status PE</label><select class="sel" id="edS">' + opts(['Belum', 'Proses', 'Selesai'], k.PE) + '</select></div><div class="fld"><label for="edK">Kecamatan</label><select class="sel" id="edK" data-in="edkc">' + opts(kecList(), k.Kecamatan) + '</select></div><div class="fld"><label for="edL">Kelurahan</label><select class="sel" id="edL">' + opts(kelList(k.Kecamatan), k.Kelurahan, '—') + '</select></div><div class="fld" style="grid-column:1/-1"><label for="edA">Alamat</label><textarea class="txa" id="edA" style="min-height:64px">' + esc(k.Alamat) + '</textarea></div><div class="fld"><label for="edLa">Lintang</label><input class="inp" id="edLa" value="' + (k.Lat != null ? k.Lat : '') + '"></div><div class="fld"><label for="edLn">Bujur</label><input class="inp" id="edLn" value="' + (k.Lng != null ? k.Lng : '') + '"></div></div><div class="err mt8" id="edE" role="alert"></div>', foot: '<button class="btn" data-act="mclose">Batal</button><button class="btn p" id="edSv">Simpan Perubahan</button>' });
+  petaEdit();
   $('#edSv').onclick = () => {
     const p = { NIK: val('edNik').trim(), Nama: val('edN'), Umur: val('edU'), JK: val('edJ'), Onset: val('edO'), Penyakit: val('edP'), PE: val('edS'), Kecamatan: val('edK'), Kelurahan: val('edL'), Alamat: val('edA'), Lat: val('edLa'), Lng: val('edLn') }; if (k._out) { delete p.Kecamatan; delete p.Kelurahan; }
     if (!/^\d{16}$/.test(p.NIK)) return $('#edE').textContent = 'NIK wajib 16 digit angka.'; if (!p.Nama || !p.Alamat) return $('#edE').textContent = 'Nama dan alamat wajib diisi.'; if (p.Umur === '' || +p.Umur < 0 || +p.Umur > 120) return $('#edE').textContent = 'Umur harus 0–120.'; if (p.Onset > todayS()) return $('#edE').textContent = 'Onset tidak boleh di masa depan.';
@@ -965,6 +966,23 @@ ACT.dEdit = () => {
     call('kasus.ubah', { kode: k.Kode, perubahan: diff }).then(r => { toast(r.message, '', 'Edit'); S.det[k.Kode] = null; if (S.route === 'detail') PAGES.detail(); }).catch(e => { Object.assign(k, snap); prepKasus(k); if (S.route === 'detail') PAGES.detail(); toast(errMsg(e), 'er', 'Perubahan dibatalkan'); });
   };
 };
+function petaEdit() {
+  const la = $('#edLa'), ln = $('#edLn'); if (!la || !ln) return;
+  la.closest('.frow').insertAdjacentHTML('afterend', '<p class="hint" style="margin:8px 0">Ketuk peta atau geser penanda untuk memilih titik lokasi.</p><div class="map sm" id="edMap"></div>');
+  ensureMap('edMap').then(M => {
+    if (!M) return;
+    let pin;
+    const taruh = (a, b, pusat) => {
+      if (!pin) { pin = L.marker([a, b], { icon: pinIcon(), draggable: true }).addTo(M.layer); pin.on('dragend', () => { const p = pin.getLatLng(); isi(p.lat, p.lng); }); } else pin.setLatLng([a, b]);
+      if (pusat) M.m.setView([a, b], 15);
+    };
+    const isi = (a, b) => { la.value = a.toFixed(6); ln.value = b.toFixed(6); taruh(a, b); };
+    const dariKotak = () => { const a = parseFloat(la.value), b = parseFloat(ln.value); if (isFinite(a) && isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180) taruh(a, b, true); };
+    M.m.on('click', e => isi(e.latlng.lat, e.latlng.lng));
+    la.addEventListener('change', dariKotak); ln.addEventListener('change', dariKotak); dariKotak();
+    setTimeout(() => M.m.invalidateSize(), 150);
+  });
+}
 INP.edkc = t => { $('#edL').innerHTML = opts(kelList(t.value), '', '—'); };
 const b64blob = (b64, type) => { const bin = atob(b64), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type }); };
 /* ============ DOKUMEN: pratinjau, cetak, unduh, email (V4.2) ============ */
