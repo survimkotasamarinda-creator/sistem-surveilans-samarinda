@@ -1,4 +1,3 @@
-
 /* ============================================================
    JavaScript.html — SPA Sistem Surveilans Samarinda
    Prinsip gas-instant-ux: navigasi 0 ms (tanpa google.script.run), data dimuat
@@ -734,7 +733,7 @@ const val = id => { const e = document.getElementById(id); return e ? e.value.tr
 PAGES.input = () => {
   const pg = $('#pg-input');
   if (!pg.dataset.b) {
-    pg.dataset.b = 1; const d = JSON.parse(LS.get('draft_kasus') || 'null');
+    pg.dataset.b = 1; const d = JSON.parse(LS.get('draft_kasus') || (!S.menyimpan && LS.get('draft_kirim')) || 'null');
     pg.innerHTML = pageHead('Input Kasus & Formulir', 'Input Kasus & Formulir PE', 'Pilih penyakit, isi data pasien dan formulir penyelidikan epidemiologi. Draf tersimpan otomatis di perangkat ini.') +
       '<div class="stack"><div class="card"><div class="ch"><h3>1. Pilih Penyakit</h3></div><div class="chips wrap" role="group" aria-label="Pilih penyakit" id="inChips"></div><p class="hint mt8" id="inTplInfo"></p></div>' +
       '<div class="card"><div class="ch"><h3>2. Data Pasien</h3><span class="bd mu">' + ic('lock', 's') + 'Terbatas</span></div><div class="frow c2">' +
@@ -786,7 +785,7 @@ function restoreDraft(d) {
   toast('Draf terakhir dipulihkan.', '', 'Draf', 2200);
 }
 ACT.inReset = async () => { if (await confirmBox('Kosongkan semua isian pada formulir ini?', 'Kosongkan', true)) clearInput(); };
-function clearInput() { LS.del('draft_kasus'); const p = S.IN.p; $('#pg-input').dataset.b = ''; $('#pg-input').innerHTML = ''; S.IN.keep = p; PAGES.input(); pickDisease(p); if (MAPS.inMap) MAPS.inMap.layer.clearLayers(); }
+function clearInput() { LS.del('draft_kasus'); if (!S.menyimpan) LS.del('draft_kirim'); const p = S.IN.p; $('#pg-input').dataset.b = ''; $('#pg-input').innerHTML = ''; S.IN.keep = p; PAGES.input(); pickDisease(p); if (MAPS.inMap) MAPS.inMap.layer.clearLayers(); }
 function showErr(k, m) { const e = $('[data-e="' + k + '"]'); if (e) e.textContent = m || ''; }
 ACT.inSave = async () => {
   const f = inFields(); let ok = true, first = null;
@@ -803,17 +802,46 @@ ACT.inSave = async () => {
 };
 function submitKasus(f, ans, paksa) {
   const tid = 'tmp' + Date.now(), t = S.IN.tpl;
+  const lamaKode = new Set(S.kasus.map(k => k.Kode));
+  const draf = JSON.stringify(Object.assign({}, f, { pe: t ? collectRaw(tplDef(t)) : {} }));
   const tmp = prepKasus({ NIK: f.NIK, LuarKota: f.LuarKota, Daerah: f.Daerah, Provinsi: f.Provinsi, Kode: 'Menyimpan…', _tmp: tid, Penyakit: f.p, Nama: f.Nama, Umur: f.Umur, JK: f.JK, Alamat: f.Alamat, Kecamatan: f.Kecamatan, Kelurahan: f.Kelurahan, Onset: f.Onset, Faskes: f.Faskes, Lat: f.Lat, Lng: f.Lng, PE: ans ? (f.sel ? 'Selesai' : 'Proses') : 'Belum', Lab: '-', Prioritas: '0', Lapor: S.today || todayS() });
-  S.kasus.unshift(tmp); const snap = inFields(), snapPE = ans; go('ll');
+  S.kasus.unshift(tmp);
+  /* Form langsung dikosongkan; salinan disimpan sampai server memastikan kasus tersimpan */
+  S.menyimpan = (S.menyimpan || 0) + 1;
+  LS.set('draft_kirim', draf); LS.del('draft_kasus'); $('#pg-input').dataset.b = ''; $('#pg-input').innerHTML = '';
+  go('ll');
   toast('Menyimpan kasus di latar belakang…', '', 'Disimpan lokal', 1800);
-  call('kasus.simpan', { kasus: { NIK: f.NIK, LuarKota: f.LuarKota, Daerah: f.Daerah, Provinsi: f.Provinsi, Penyakit: f.p, Nama: f.Nama, Umur: +f.Umur, JK: f.JK, Alamat: f.Alamat, Kecamatan: f.Kecamatan, Kelurahan: f.Kelurahan, Onset: f.Onset, Faskes: f.Faskes, Lat: f.Lat, Lng: f.Lng }, jawaban: ans, templateId: t ? t.ID : '', versi: t ? t.Versi : '', selesai: f.sel, paksa }).then(r => {
-    const i = S.kasus.findIndex(k => k._tmp === tid), row = prepKasus(unpack(r.data)[0]); if (i >= 0) S.kasus[i] = row; else S.kasus.unshift(row);
-    LS.del('draft_kasus'); $('#pg-input').dataset.b = ''; $('#pg-input').innerHTML = ''; toast(r.message, '', 'Kasus tersimpan'); refreshView(); S.det = {};
-  }).catch(e => {
+  let beres = false, jeda, batas;
+  const tutup = () => { beres = true; clearTimeout(jeda); clearTimeout(batas); S.menyimpan--; };
+  const sukses = (baris, pesan) => {
+    if (beres) return; tutup();
+    const row = prepKasus(baris);
+    S.kasus = S.kasus.filter(k => k.Kode !== row.Kode);
+    const i = S.kasus.findIndex(k => k._tmp === tid); if (i >= 0) S.kasus[i] = row; else S.kasus.unshift(row);
+    if (LS.get('draft_kirim') === draf) LS.del('draft_kirim');
+    toast(pesan, '', 'Kasus tersimpan'); refreshView(); S.det = {};
+  };
+  const gagal = async e => {
+    if (beres) return; tutup();
     S.kasus = S.kasus.filter(k => k._tmp !== tid); refreshView();
-    if (e.code === 'DUP') { toast(e.message, 'wn', 'Kasus ganda'); } else toast(errMsg(e), 'er', 'Kasus belum tersimpan — draf dipertahankan');
-    go('input'); if (e.code === 'DUP') { /* pengguna dapat menyimpan ulang */ }
-  });
+    toast(e.code === 'DUP' ? e.message : errMsg(e), e.code === 'DUP' ? 'wn' : 'er', e.code === 'DUP' ? 'Kasus ganda' : 'Kasus belum tersimpan — draf dipertahankan');
+    if (LS.get('draft_kasus') && !await confirmBox('Kasus ' + f.Nama + ' gagal disimpan. Pulihkan isiannya? Isian baru yang belum disimpan akan diganti.', 'Pulihkan')) return;
+    LS.set('draft_kasus', draf); $('#pg-input').dataset.b = ''; $('#pg-input').innerHTML = ''; go('input');
+  };
+  /* Bila balasan simpan lambat atau hilang, periksa apakah kasus sudah masuk di server */
+  const sama = x => String(x || '').trim().toLowerCase();
+  const cek = async () => {
+    try {
+      const r = await call('boot');
+      const ada = unpack(r.data.kasus).find(k => !lamaKode.has(k.Kode) && String(k.NIK) === f.NIK && k.Penyakit === f.p && k.Onset === f.Onset && sama(k.Nama) === sama(f.Nama));
+      if (ada) return sukses(ada, 'Kasus ' + ada.Kode + ' tersimpan.');
+    } catch (e) {}
+    if (!beres) jeda = setTimeout(cek, 15000);
+  };
+  jeda = setTimeout(cek, 15000);
+  batas = setTimeout(() => gagal({ message: 'Server tidak menjawab dalam 7 menit. Muat ulang dan periksa Linelist sebelum menyimpan lagi.' }), 7 * 60000);
+  call('kasus.simpan', { kasus: { NIK: f.NIK, LuarKota: f.LuarKota, Daerah: f.Daerah, Provinsi: f.Provinsi, Penyakit: f.p, Nama: f.Nama, Umur: +f.Umur, JK: f.JK, Alamat: f.Alamat, Kecamatan: f.Kecamatan, Kelurahan: f.Kelurahan, Onset: f.Onset, Faskes: f.Faskes, Lat: f.Lat, Lng: f.Lng }, jawaban: ans, templateId: t ? t.ID : '', versi: t ? t.Versi : '', selesai: f.sel, paksa })
+    .then(r => sukses(unpack(r.data)[0], r.message)).catch(gagal);
 }
 
 /* ============ LINELIST ============ */
