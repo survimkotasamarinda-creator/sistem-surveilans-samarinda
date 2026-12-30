@@ -113,15 +113,15 @@ function formPd3i(kode) {
   d.onclick = async e => {
     if (e.target.dataset.x) d.close();
     if (!e.target.dataset.ok) return;
-    const data = {}, pe = (pd3iIsi[kode] || {})._pe; d.querySelectorAll('[data-j]').forEach(x => { if (x.value.trim()) data[x.dataset.j] = x.value.trim(); });
+    const data = {}, ubah = {}, pe = (pd3iIsi[kode] || {})._pe; d.querySelectorAll('[data-j]').forEach(x => { const v = x.value.trim(), j = x.dataset.j; if (v) data[j] = v; if (v !== String(lama[j] || '')) ubah[j] = v; });
     e.target.disabled = true;
-    try { await call('pd3i.simpan', { kode, data }); pd3iIsi[kode] = Object.assign({ _pe: pe }, data); d.close(); PAGES.pd3i(); toast('Data line list disimpan.'); }
+    try { const r = await call('pd3i.simpan', { kode, data, ubah }); pd3iIsi[kode] = Object.assign({ _pe: pe }, r.data || data); d.close(); PAGES.pd3i(); toast('Data line list disimpan.'); }
     catch (x) { e.target.disabled = false; toast(errMsg(x), 'er'); }
   };
 }
 /* Fase tangkap: klik Hapus tidak ikut membuka detail kasus */
 document.addEventListener('click', async e => {
-  const isi = e.target.closest('[data-isi]'); if (isi) return formPd3i(isi.dataset.isi);
+  const isi = e.target.closest('[data-isi]'); if (isi) { e.stopPropagation(); e.preventDefault(); return formPd3i(isi.dataset.isi); }
   const tab = e.target.closest('[data-pd]'), eks = e.target.closest('[data-pdx]'), h = e.target.closest('[data-hapus]');
   if (tab) { pd3iTab = tab.dataset.pd; PF.cf = {}; PF.hal = 1; kepalaPd3i(); isiPd3i(); }
   if (eks) { eks.disabled = true; try { await eksporPd3i(); } catch (x) { toast(x.message, 'er'); } eks.disabled = false; }
