@@ -30,10 +30,16 @@ function saringPd3i() {
   });
 }
 /* Nilai kolom sesuai format; elemen terakhir = kode kasus */
+/* Jawaban Formulir PE: id isian = nama kolom */
+function nilaiPe(kode, judul) {
+  const pe = ((pd3iIsi || {})[kode] || {})._pe; if (!pe) return '';
+  const v = pe[judul.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 60)];
+  return Array.isArray(v) ? v.join(', ') : v || '';
+}
 function barisPd3i() {
   const kol = KOLOM(pd3iTab);
   return saringPd3i().map((k, i) => kol.map(c => {
-    const v = ((pd3iIsi || {})[k.Kode] || {})[c.judul] || (c.auto ? nilaiAuto(k, c.auto, i) : '');
+    const v = ((pd3iIsi || {})[k.Kode] || {})[c.judul] || nilaiPe(k.Kode, c.judul) || (c.auto ? nilaiAuto(k, c.auto, i) : '');
     return v == null ? '' : v;
   }).concat([k.Kode])).filter(r => Object.keys(PF.cf).every(j => String(r[j]).toLowerCase().includes(PF.cf[j])));
 }
@@ -69,7 +75,7 @@ PAGES.pd3i = async () => {
     kepalaPd3i();
   }
   isiPd3i();
-  if (!pd3iIsi) try { pd3iIsi = (await call('pd3i.get', {})).data; isiPd3i(); } catch (e) { toast(errMsg(e), 'er'); }
+  /* selalu ambil ulang agar isian PE terbaru tampil */ try { pd3iIsi = (await call('pd3i.get', {})).data; isiPd3i(); } catch (e) { toast(errMsg(e), 'er'); }
 };
 /* Ekspor .xlsx berformat laporan */
 const excelSiap = () => window.ExcelJS ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; s.onload = ok; s.onerror = () => no(new Error('Pustaka Excel gagal dimuat.')); document.head.appendChild(s); });
@@ -100,16 +106,16 @@ function formPd3i(kode) {
   const k = S.kasus.find(x => x.Kode === kode), lama = pd3iIsi[kode] || {}, d = document.createElement('dialog');
   d.style.cssText = 'width:min(94vw,720px);max-height:88vh;overflow:auto;border-radius:12px;background:var(--card,Canvas);color:inherit';
   d.innerHTML = '<h3>' + esc(kode + ' · ' + k.Nama) + '</h3><div class="frow c2">' + KOLOM(pd3iTab).filter(c => c.auto !== 'no' && c.auto !== 'kode').map(c => {
-    const v = lama[c.judul] || '', ph = c.auto ? nilaiAuto(k, c.auto, 0) || '' : '';
+    const v = lama[c.judul] || '', ph = nilaiPe(kode, c.judul) || (c.auto ? nilaiAuto(k, c.auto, 0) || '' : '');
     return '<div class="fld"><label>' + esc(c.judul.replace('>', ' – ')) + '</label>' + (c.opsi ? '<select class="sel" data-j="' + esc(c.judul) + '">' + [''].concat(c.opsi).map(o => '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>' : '<input class="inp" data-j="' + esc(c.judul) + '" value="' + esc(v) + '" placeholder="' + esc(ph) + '">') + '</div>';
   }).join('') + '</div><button class="btn p" data-ok="1">Simpan</button> <button class="btn" data-x="1">Batal</button>';
   document.body.appendChild(d); d.showModal(); d.onclose = () => d.remove();
   d.onclick = async e => {
     if (e.target.dataset.x) d.close();
     if (!e.target.dataset.ok) return;
-    const data = {}; d.querySelectorAll('[data-j]').forEach(x => { if (x.value.trim()) data[x.dataset.j] = x.value.trim(); });
+    const data = {}, pe = (pd3iIsi[kode] || {})._pe; d.querySelectorAll('[data-j]').forEach(x => { if (x.value.trim()) data[x.dataset.j] = x.value.trim(); });
     e.target.disabled = true;
-    try { await call('pd3i.simpan', { kode, data }); pd3iIsi[kode] = data; d.close(); PAGES.pd3i(); toast('Data line list disimpan.'); }
+    try { await call('pd3i.simpan', { kode, data }); pd3iIsi[kode] = Object.assign({ _pe: pe }, data); d.close(); PAGES.pd3i(); toast('Data line list disimpan.'); }
     catch (x) { e.target.disabled = false; toast(errMsg(x), 'er'); }
   };
 }
