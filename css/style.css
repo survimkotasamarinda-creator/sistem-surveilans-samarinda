@@ -1,4 +1,3 @@
-
 /* ============================================================
    Stylesheet.html — token desain dari DESIGN.md (Sistem Surveilans Samarinda)
    Mobile-first • Terang/Gelap • Kontras ≥ 4.5:1 • Target sentuh ≥ 44px
@@ -320,3 +319,11 @@ tr.flt-h { display: none; }
 #pg-pd3i .filters .search { grid-column: span 2; }
 @media (max-width: 520px) { #pg-pd3i .filters .search { grid-column: 1 / -1; } }
 #pg-pd3i thead th { text-align: center; }
+
+/* V4.4 — filter Line List PD3I rata 4 kolom */
+#pg-pd3i .filters { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+#pg-pd3i .filters > * { width: 100% !important; max-width: none !important; min-width: 0 !important; margin: 0; }
+#pg-pd3i .filters .search { grid-column: span 2; }
+#pg-pd3i .filters > [data-pdreset] { width: auto !important; justify-self: start; }
+@media (max-width: 900px) { #pg-pd3i .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { #pg-pd3i .filters { grid-template-columns: 1fr; } #pg-pd3i .filters .search { grid-column: auto; } }
