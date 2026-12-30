@@ -313,3 +313,10 @@ tr.flt-h { display: none; }
 }
 
 #gsi{display:flex;justify-content:center;margin:0 0 12px;min-height:44px}
+
+/* V4.3 — filter Line List PD3I seperti Linelist Kasus */
+#pg-pd3i .filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); align-items: center; }
+#pg-pd3i .filters > * { min-width: 0; width: 100%; }
+#pg-pd3i .filters .search { grid-column: span 2; }
+@media (max-width: 520px) { #pg-pd3i .filters .search { grid-column: 1 / -1; } }
+#pg-pd3i thead th { text-align: center; }
