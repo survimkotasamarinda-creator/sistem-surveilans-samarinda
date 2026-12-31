@@ -361,3 +361,9 @@ dialog::backdrop { background: rgba(0, 0, 0, .6); }
 .btn, .chip, .types button, .fcard { transition: transform .12s, background-color .15s, border-color .15s; }
 .btn:active, .chip:active, .types button:active { transform: scale(.96); }
 @media (hover: hover) { .fcard:hover { border-color: var(--primary); } .types button:hover { transform: translateY(-2px); } }
+
+/* ── 5.0: formulir bercabang ── */
+.muncul { animation: naik .25s ease both; }
+.syarat { border-top: 1px dashed var(--bd2); padding-top: 12px; }
+.syarat-bag { margin: 0 0 12px; } .syarat-bag .syarat { border: 0; padding: 0; }
+.cabang { display: block; margin-top: 6px; color: var(--ink); font-size: 12px; }
