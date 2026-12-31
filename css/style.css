@@ -329,3 +329,35 @@ tr.flt-h { display: none; }
 @media (max-width: 520px) { #pg-pd3i .filters { grid-template-columns: 1fr; } #pg-pd3i .filters .search { grid-column: auto; } }
 /* Latar gelap di belakang jendela Lengkapi */
 dialog::backdrop { background: rgba(0, 0, 0, .6); }
+
+/* ── 4.9: tata letak pembuat formulir, pengingat SKDR, animasi ── */
+.ingat { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; padding: 12px 16px; margin-bottom: 16px; border: 1px solid var(--bd2); border-left: 5px solid #d98e04; border-radius: 12px; background: var(--card); animation: naik .3s ease both; }
+.ingat small { display: block; color: var(--tx2); font-size: 13px; }
+.ingat.al { border-left-color: #d33a3a; } .ingat.ok { border-left-color: #2e9e5b; }
+.fb-selesai { display: none; }
+.fb-lipat svg { transition: transform .2s; } .fb-lipat[aria-expanded="true"] svg { transform: rotate(90deg); }
+.card.lipat > .ch { margin-bottom: 0; } .card.lipat > [data-sec] ~ *, .card.lipat > [data-sec] { display: none !important; }
+.fb-aksi { position: sticky; top: calc(var(--top) + env(safe-area-inset-top)); z-index: 5; background: var(--card); padding: 8px 0; flex-wrap: wrap; }
+@media (min-width: 1024px) {
+  .fb > .fb-jenis, .fb > .fb-prop { position: sticky; top: calc(var(--top) + 12px); align-self: start; max-height: calc(100vh - var(--top) - 24px); overflow-y: auto; }
+}
+@media (max-width: 1023.98px) {
+  .fb { grid-template-columns: minmax(0, 1fr); }
+  .fb > .fb-jenis { position: sticky; top: calc(var(--top) + env(safe-area-inset-top)); z-index: 6; padding: 8px; min-width: 0; }
+  .fb-jenis > .ch { display: none; }
+  .fb-jenis .types { display: flex; overflow-x: auto; gap: 8px; scrollbar-width: none; }
+  .fb-jenis .types button { flex: none; min-width: 76px; min-height: 56px; font-size: 12px; gap: 2px; padding: 4px 8px; }
+  .fb-aksi { position: static; }
+  .fb > .fb-prop { display: none; }
+  .fb > .fb-prop.buka { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 800; max-height: 62vh; overflow-y: auto; border-radius: 20px 20px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.35); padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .fb > .fb-prop.masuk { animation: dariBawah .25s ease both; }
+  .fb-selesai { display: inline-flex; }
+  .fb:has(.fb-prop.buka) { padding-bottom: 62vh; }
+}
+@keyframes naik { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes dariBawah { from { transform: translateY(100%); } to { transform: none; } }
+.page.on .card { transition: box-shadow .2s, border-color .2s; }
+.dlg { animation: naik .22s ease both; }
+.btn, .chip, .types button, .fcard { transition: transform .12s, background-color .15s, border-color .15s; }
+.btn:active, .chip:active, .types button:active { transform: scale(.96); }
+@media (hover: hover) { .fcard:hover { border-color: var(--primary); } .types button:hover { transform: translateY(-2px); } }
